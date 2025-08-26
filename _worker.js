@@ -19,8 +19,12 @@ async function sign(s3, bucket, path, method) {
   return signed.url;
 }
 
-function parseAuthorization(req) {
+function parseAuthorization(req) {  
   const auth = req.headers.get("Authorization");
+  if (!auth) {
+    return null;
+  }
+
   const [scheme, encoded] = auth.split(" ");
   if (scheme !== "Basic" || !encoded) {
     return null;
@@ -37,8 +41,10 @@ function parseAuthorization(req) {
 }
 
 async function fetch(req, env) {
+  
   const url = new URL(req.url);
 
+  
   if (url.pathname == "/") {
     if (req.method === "GET") {
       return Response.redirect(HOMEPAGE, 302);
@@ -60,8 +66,8 @@ async function fetch(req, env) {
     || !req.headers.get("Content-Type").startsWith(MIME)) {
     return new Response(null, { status: 406 });
   }*/
-
-  // If no Authorization header, challenge the client to provide Basic creds
+  
+  // Challenge if Authorization is missing
   if (!req.headers.get("Authorization")) {
     return new Response(null, {
       status: 401,
@@ -76,7 +82,7 @@ async function fetch(req, env) {
 
   const { user, pass } = auth;
   let s3Options = { accessKeyId: user, secretAccessKey: pass };
-
+  console.log(s3Options);
   const segments = url.pathname.split("/").slice(1, -2);
   let params = {};
   let bucketIdx = 0;
