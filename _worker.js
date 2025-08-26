@@ -110,7 +110,7 @@ async function fetch(req, env) {
   const s3 = new AwsClient(s3Options);
   const bucket = segments.slice(bucketIdx).join("/");
   const expires_in = params.expiry || env.EXPIRY || EXPIRY;
-  const basePrefix = url.searchParams.get("prefix") || "";
+  const basePrefix = params.prefix || env.PREFIX || "";
 
   const { objects, operation } = await req.json();
   const method = METHOD_FOR[operation];
