@@ -1,0 +1,6 @@
+{
+  // Cloudflare Worker config
+  "name": "git-lfs-s3-proxy",
+  "main": "_worker.js",
+  "compatibility_date": "2025-08-26"
+}
