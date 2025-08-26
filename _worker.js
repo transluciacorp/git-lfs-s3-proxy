@@ -21,24 +21,16 @@ async function sign(s3, bucket, path, method) {
 
 function parseAuthorization(req) {
   const auth = req.headers.get("Authorization");
-  if (!auth) {
-    // Add challenge header so Git/Git LFS prompts for credentials
-    throw new Response(null, {
-      status: 401,
-      headers: { "WWW-Authenticate": 'Basic realm="git-lfs-s3-proxy"' },
-    });
-  }
-
   const [scheme, encoded] = auth.split(" ");
   if (scheme !== "Basic" || !encoded) {
-    throw new Response(null, { status: 400 });
+    return null;
   }
 
   const buffer = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
   const decoded = new TextDecoder().decode(buffer).normalize();
   const index = decoded.indexOf(":");
   if (index === -1 || /[\0-\x1F\x7F]/.test(decoded)) {
-    throw new Response(null, { status: 400 });
+    return null;
   }
 
   return { user: decoded.slice(0, index), pass: decoded.slice(index + 1) };
@@ -69,7 +61,20 @@ async function fetch(req, env) {
     return new Response(null, { status: 406 });
   }*/
 
-  const { user, pass } = parseAuthorization(req);
+  // If no Authorization header, challenge the client to provide Basic creds
+  if (!req.headers.get("Authorization")) {
+    return new Response(null, {
+      status: 401,
+      headers: { "WWW-Authenticate": 'Basic realm="git-lfs-s3-proxy"' },
+    });
+  }
+
+  const auth = parseAuthorization(req);
+  if (!auth) {
+    return new Response(null, { status: 400 });
+  }
+
+  const { user, pass } = auth;
   let s3Options = { accessKeyId: user, secretAccessKey: pass };
 
   const segments = url.pathname.split("/").slice(1, -2);
