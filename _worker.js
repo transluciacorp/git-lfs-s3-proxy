@@ -22,7 +22,11 @@ async function sign(s3, bucket, path, method) {
 function parseAuthorization(req) {
   const auth = req.headers.get("Authorization");
   if (!auth) {
-    throw new Response(null, { status: 401 });
+    // Add challenge header so Git/Git LFS prompts for credentials
+    throw new Response(null, {
+      status: 401,
+      headers: { "WWW-Authenticate": 'Basic realm="git-lfs-s3-proxy"' },
+    });
   }
 
   const [scheme, encoded] = auth.split(" ");
