@@ -10,6 +10,13 @@ const METHOD_FOR = {
   "download": "GET",
 };
 
+function joinKey(prefix, oid) {
+  if (!prefix) return oid;
+  // remove leading/trailing slashes and collapse multiple slashes
+  const clean = String(prefix).replace(/^\/+|\/+$/g, "").replace(/\/+/, "/");
+  return clean ? `${clean}/${oid}` : oid;
+}
+
 async function sign(s3, bucket, path, method) {
   const info = { method };
   const signed = await s3.sign(
@@ -94,6 +101,7 @@ async function fetch(req, env) {
       const key = decodeURIComponent(segment.slice(0, sliceIdx));
       const val = decodeURIComponent(segment.slice(sliceIdx + 1));
       s3Options[key] = val;
+      params[key] = val;
 
       bucketIdx++;
     }
@@ -102,6 +110,7 @@ async function fetch(req, env) {
   const s3 = new AwsClient(s3Options);
   const bucket = segments.slice(bucketIdx).join("/");
   const expires_in = params.expiry || env.EXPIRY || EXPIRY;
+  const basePrefix = params.prefix || env.PREFIX || "";
 
   const { objects, operation } = await req.json();
   const method = METHOD_FOR[operation];
@@ -111,7 +120,7 @@ async function fetch(req, env) {
       oid, size,
       authenticated: true,
       actions: {
-        [operation]: { href: await sign(s3, bucket, oid, method), expires_in },
+        [operation]: { href: await sign(s3, bucket, joinKey(basePrefix, oid), method), expires_in },
       },
     }))),
   });
