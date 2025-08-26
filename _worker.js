@@ -13,7 +13,7 @@ const METHOD_FOR = {
 function joinKey(prefix, oid) {
   if (!prefix) return oid;
   // remove leading/trailing slashes and collapse multiple slashes
-  const clean = String(prefix).replace(/^\/+|\/+$/g, "").replace(/\/+/, "/");
+  const clean = String(prefix).replace(/^\/+|\/+$/g, "").replace(/\/+/g, "/");
   return clean ? `${clean}/${oid}` : oid;
 }
 
@@ -110,7 +110,7 @@ async function fetch(req, env) {
   const s3 = new AwsClient(s3Options);
   const bucket = segments.slice(bucketIdx).join("/");
   const expires_in = params.expiry || env.EXPIRY || EXPIRY;
-  const basePrefix = params.prefix || env.PREFIX || "";
+  const basePrefix = url.searchParams.get("prefix") || "";
 
   const { objects, operation } = await req.json();
   const method = METHOD_FOR[operation];
